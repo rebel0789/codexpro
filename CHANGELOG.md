@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added opt-in guarded Git state, branch, explicit-path stage/unstage, commit, normal push, and draft pull-request MCP tools.
+- Added separate Agent and Handoff permission flags; Handoff Git writes default to `.ai-bridge/**` only.
+
 ## 0.30.3 (2026-10-01)
 
 - Fixed Windows handoff runs that could remain `running` after an npm `.cmd` executor exited by settling from the child exit when inherited output handles never close, terminating the full process tree on timeout, and recording the completion source for diagnostics.
