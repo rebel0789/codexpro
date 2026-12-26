@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Prevented file-write locks from hanging when a patch references the same file through different path aliases.
+
 ## 0.30.3 (2026-10-01)
 
 - Fixed Windows handoff runs that could remain `running` after an npm `.cmd` executor exited by settling from the child exit when inherited output handles never close, terminating the full process tree on timeout, and recording the completion source for diagnostics.
