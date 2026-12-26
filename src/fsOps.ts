@@ -68,8 +68,7 @@ async function canonicalWriteKey(absPath: string): Promise<string> {
   return normalizeLockKey(path.resolve(absPath));
 }
 
-async function acquireFileWriteLock(absPath: string): Promise<() => void> {
-  const key = await canonicalWriteKey(absPath);
+async function acquireFileWriteLockByKey(key: string): Promise<() => void> {
   const previous = fileWriteLocks.get(key) ?? Promise.resolve();
   let releaseCurrent!: () => void;
   const current = new Promise<void>((resolve) => {
@@ -83,12 +82,18 @@ async function acquireFileWriteLock(absPath: string): Promise<() => void> {
   };
 }
 
+async function acquireFileWriteLock(absPath: string): Promise<() => void> {
+  return acquireFileWriteLockByKey(await canonicalWriteKey(absPath));
+}
+
 export async function withFileWriteLocks<T>(absPaths: string[], task: () => Promise<T> | T): Promise<T> {
+  // Deduplicate aliases before taking locks and acquire the shared keys in one order.
+  const keys = new Set<string>();
+  for (const absPath of new Set(absPaths)) keys.add(await canonicalWriteKey(absPath));
   const releases: Array<() => void> = [];
-  const orderedPaths = [...new Set(absPaths)].sort((left, right) => left.localeCompare(right));
   try {
-    for (const absPath of orderedPaths) {
-      releases.push(await acquireFileWriteLock(absPath));
+    for (const key of [...keys].sort()) {
+      releases.push(await acquireFileWriteLockByKey(key));
     }
     return await task();
   } finally {
